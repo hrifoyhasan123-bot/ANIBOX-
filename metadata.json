@@ -1,0 +1,6 @@
+{
+  "name": "ANIBOX",
+  "description": "Ad-free, free streaming and offline cinema hub for movies, web series, Korean dramas, and anime in Hindi dub and English.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

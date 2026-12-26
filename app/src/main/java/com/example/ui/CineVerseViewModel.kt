@@ -49,7 +49,8 @@ data class CineVerseUiState(
     val remoteSyncedCount: Int = 0,
     val isSyncingCatalog: Boolean = false,
     val syncFeedback: String? = null,
-    val showFeedDialog: Boolean = false
+    val showFeedDialog: Boolean = false,
+    val showCmsDialog: Boolean = false
 )
 
 enum class PinDialogMode {
@@ -75,7 +76,8 @@ class CineVerseViewModel(
         val pinMode: PinDialogMode = PinDialogMode.UNLOCK_MATURE,
         val isSyncingCatalog: Boolean = false,
         val syncFeedback: String? = null,
-        val showFeedDialog: Boolean = false
+        val showFeedDialog: Boolean = false,
+        val showCmsDialog: Boolean = false
     )
 
     private val filterState = MutableStateFlow(FilterState())
@@ -151,7 +153,8 @@ class CineVerseViewModel(
             remoteSyncedCount = remoteSyncedCount,
             isSyncingCatalog = filters.isSyncingCatalog,
             syncFeedback = filters.syncFeedback,
-            showFeedDialog = filters.showFeedDialog
+            showFeedDialog = filters.showFeedDialog,
+            showCmsDialog = filters.showCmsDialog
         )
     }.stateIn(
         scope = viewModelScope,
@@ -195,8 +198,58 @@ class CineVerseViewModel(
         filterState.update { it.copy(showFeedDialog = visible) }
     }
 
+    fun setCmsDialogVisible(visible: Boolean) {
+        filterState.update { it.copy(showCmsDialog = visible) }
+    }
+
     fun dismissSyncFeedback() {
         filterState.update { it.copy(syncFeedback = null) }
+    }
+
+    fun saveCmsTitle(
+        item: com.example.data.remote.RemoteMediaItem,
+        onResult: (Boolean, String) -> Unit = { _, _ -> }
+    ) {
+        viewModelScope.launch {
+            val res = repository.saveCmsItem(item)
+            res.fold(
+                onSuccess = { count ->
+                    filterState.update { it.copy(syncFeedback = "Added to catalog ($count CMS titles).") }
+                    onResult(true, "Saved \"${item.title}\" to catalog.")
+                },
+                onFailure = { err ->
+                    onResult(false, err.localizedMessage ?: "Failed to save title.")
+                }
+            )
+        }
+    }
+
+    fun importRawCatalogJson(
+        rawJson: String,
+        onResult: (Boolean, String) -> Unit = { _, _ -> }
+    ) {
+        viewModelScope.launch {
+            val res = repository.importRawCatalogJson(rawJson)
+            res.fold(
+                onSuccess = { count ->
+                    filterState.update { it.copy(syncFeedback = "Imported $count titles from JSON.") }
+                    onResult(true, "Imported $count titles successfully.")
+                },
+                onFailure = { err ->
+                    onResult(false, err.localizedMessage ?: "Invalid catalog JSON.")
+                }
+            )
+        }
+    }
+
+    fun exportCatalogJson(includeBuiltIn: Boolean): String {
+        val titles = if (includeBuiltIn) {
+            uiState.value.catalog
+        } else {
+            uiState.value.catalog.filter { it.id.startsWith("remote_") || it.isUserAdded }
+                .ifEmpty { uiState.value.catalog.take(3) }
+        }
+        return repository.exportTitlesAsJson(titles)
     }
 
     fun syncCatalogNow(silent: Boolean = false) {

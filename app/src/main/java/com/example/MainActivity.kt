@@ -50,6 +50,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.ui.CineVerseViewModel
 import com.example.ui.components.AddVideoLinkDialog
+import com.example.ui.components.CatalogCmsBottomSheet
 import com.example.ui.components.NotificationsBottomSheet
 import com.example.ui.components.PinLockDialog
 import com.example.ui.components.RemoteCatalogFeedDialog
@@ -306,6 +307,7 @@ private fun CineVerseRoot(viewModel: CineVerseViewModel) {
                             onNavigateToMyList = { navigateToTab(MyListRoute) },
                             onOpenAddLink = { viewModel.setAddLinkDialogVisible(true) },
                             onOpenFeedSettings = { viewModel.setFeedDialogVisible(true) },
+                            onOpenCmsStudio = { viewModel.setCmsDialogVisible(true) },
                             onSyncCatalogNow = { viewModel.syncCatalogNow(silent = false) },
                             onToggleAutoSyncCatalog = viewModel::toggleAutoSyncCatalog,
                             onClearAllDownloads = viewModel::clearAllDownloads,
@@ -386,6 +388,15 @@ private fun CineVerseRoot(viewModel: CineVerseViewModel) {
             },
             onSaveAndSync = viewModel::saveAndSyncFeed,
             onClearFeed = viewModel::clearRemoteCatalog
+        )
+    }
+
+    if (uiState.showCmsDialog) {
+        CatalogCmsBottomSheet(
+            onDismiss = { viewModel.setCmsDialogVisible(false) },
+            onSaveCmsTitle = viewModel::saveCmsTitle,
+            onImportRawJson = viewModel::importRawCatalogJson,
+            onExportJson = viewModel::exportCatalogJson
         )
     }
 }

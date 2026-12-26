@@ -63,3 +63,21 @@ jobs:
           name: ANIBOX-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Build Play Store Release AAB (when upload keystore secret is set)
+        if: ${{ secrets.UPLOAD_KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "${{ secrets.UPLOAD_KEYSTORE_BASE64 }}" | base64 -d > "$KEYSTORE_PATH"
+          ./gradlew :app:bundleRelease --no-daemon
+
+      - name: Upload ANIBOX Play Store AAB
+        if: ${{ secrets.UPLOAD_KEYSTORE_BASE64 != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANIBOX-release-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error

@@ -61,6 +61,68 @@ class RemoteCatalogService(
     private val json = Json {
         ignoreUnknownKeys = true
         isLenient = true
+        prettyPrint = true
+    }
+
+    fun encodeFeed(titles: List<MediaTitle>): String {
+        val feed = RemoteCatalogFeed(
+            version = 1,
+            titles = titles.map { media ->
+                val cleanId = media.id.removePrefix("remote_")
+                RemoteMediaItem(
+                    id = cleanId,
+                    title = media.title,
+                    tagline = media.tagline,
+                    description = media.description,
+                    category = media.category.name,
+                    genres = media.genres,
+                    year = media.year,
+                    rating = media.rating,
+                    ageRating = media.ageRating,
+                    isMature = media.isMature,
+                    posterUrl = media.posterUrl,
+                    backdropUrl = media.backdropUrl,
+                    audioLanguages = media.audioLanguages.map { it.name },
+                    isTrending = media.isTrending,
+                    isFeatured = media.isFeatured,
+                    studioOrCountry = media.studioOrCountry,
+                    episodes = media.episodes.sortedBy { it.episodeNumber }.map { ep ->
+                        RemoteEpisodeItem(
+                            id = ep.id.removePrefix("remote_${cleanId}_"),
+                            episodeNumber = ep.episodeNumber,
+                            title = ep.title,
+                            description = ep.description,
+                            durationLabel = ep.durationLabel,
+                            durationSeconds = ep.durationSeconds,
+                            streamUrl = ep.streamUrl,
+                            downloadUrl = ep.downloadUrl.takeIf { it != ep.streamUrl },
+                            introStartSec = ep.introStartSec,
+                            introEndSec = ep.introEndSec,
+                            outroStartSec = ep.outroStartSec,
+                            thumbnailUrl = ep.thumbnailUrl
+                        )
+                    }
+                )
+            }
+        )
+        return json.encodeToString(RemoteCatalogFeed.serializer(), feed)
+    }
+
+    fun parseRemoteItems(rawJson: String): List<RemoteMediaItem> {
+        val trimmed = rawJson.trim()
+        if (trimmed.isBlank()) return emptyList()
+        return if (trimmed.startsWith("[")) {
+            json.decodeFromString<List<RemoteMediaItem>>(trimmed)
+        } else {
+            json.decodeFromString<RemoteCatalogFeed>(trimmed).titles
+        }
+    }
+
+    fun encodeItems(items: List<RemoteMediaItem>): String {
+        return json.encodeToString(
+            RemoteCatalogFeed.serializer(),
+            RemoteCatalogFeed(version = 1, titles = items)
+        )
     }
 
     suspend fun fetchRawFeed(feedUrl: String): Result<String> = withContext(Dispatchers.IO) {

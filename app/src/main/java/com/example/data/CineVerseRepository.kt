@@ -269,6 +269,61 @@ class CineVerseRepository(
         CatalogSyncWorker.cancelPeriodic(context)
     }
 
+    suspend fun importRawCatalogJson(rawJson: String): Result<Int> {
+        return runCatching {
+            val parsed = remoteCatalogService.parseTitles(rawJson)
+            if (parsed.isEmpty()) error("No valid titles with episodes found in JSON.")
+            val currentSettings = preferences.settings.first()
+            val now = System.currentTimeMillis()
+            remoteCatalogDao.upsert(
+                RemoteCatalogCacheEntity(
+                    id = "active_feed",
+                    feedUrl = currentSettings.remoteFeedUrl.ifBlank { "local_cms" },
+                    rawJson = rawJson.trim(),
+                    itemCount = parsed.size,
+                    syncedAt = now
+                )
+            )
+            preferences.updateSyncResult("Loaded ${parsed.size} titles via CMS", now)
+            parsed.size
+        }
+    }
+
+    suspend fun saveCmsItem(item: com.example.data.remote.RemoteMediaItem): Result<Int> {
+        return runCatching {
+            val existingCache = remoteCatalogDao.observeCache().first()
+            val currentItems = existingCache?.rawJson?.let {
+                runCatching { remoteCatalogService.parseRemoteItems(it) }.getOrDefault(emptyList())
+            }.orEmpty().toMutableList()
+
+            val existingIdx = currentItems.indexOfFirst { it.id == item.id }
+            if (existingIdx >= 0) {
+                currentItems[existingIdx] = item
+            } else {
+                currentItems.add(0, item)
+            }
+
+            val updatedJson = remoteCatalogService.encodeItems(currentItems)
+            val currentSettings = preferences.settings.first()
+            val now = System.currentTimeMillis()
+            remoteCatalogDao.upsert(
+                RemoteCatalogCacheEntity(
+                    id = "active_feed",
+                    feedUrl = currentSettings.remoteFeedUrl.ifBlank { "local_cms" },
+                    rawJson = updatedJson,
+                    itemCount = currentItems.size,
+                    syncedAt = now
+                )
+            )
+            preferences.updateSyncResult("CMS updated (${currentItems.size} titles)", now)
+            currentItems.size
+        }
+    }
+
+    fun exportTitlesAsJson(titles: List<MediaTitle>): String {
+        return remoteCatalogService.encodeFeed(titles)
+    }
+
     suspend fun updateRemoteFeedSettings(url: String, autoSync: Boolean) {
         preferences.updateRemoteFeedUrl(url)
         preferences.updateAutoSyncCatalog(autoSync)

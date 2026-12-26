@@ -30,8 +30,10 @@ import androidx.compose.material.icons.filled.Hd
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayCircleOutline
+import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Wifi
@@ -97,6 +99,7 @@ fun SettingsScreen(
     onNavigateToMyList: () -> Unit,
     onOpenAddLink: () -> Unit,
     onOpenFeedSettings: () -> Unit,
+    onOpenCmsStudio: () -> Unit,
     onSyncCatalogNow: () -> Unit,
     onToggleAutoSyncCatalog: (Boolean) -> Unit,
     onClearAllDownloads: () -> Unit,
@@ -106,6 +109,7 @@ fun SettingsScreen(
 ) {
     var showEditNameDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
+    var showPrivacyDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -212,6 +216,12 @@ fun SettingsScreen(
                             subtitle = "Ad-free cinema & open media player",
                             onClick = { showAboutDialog = true }
                         )
+                        SettingsActionRow(
+                            icon = Icons.Filled.Policy,
+                            title = "Privacy Policy & Content Rights",
+                            subtitle = "Zero trackers • Local-first storage • Play compliance",
+                            onClick = { showPrivacyDialog = true }
+                        )
                     }
                 }
             }
@@ -242,6 +252,12 @@ fun SettingsScreen(
                                 "Connect a JSON feed to auto-add Anime, Movies & K-Drama"
                             },
                             onClick = onOpenFeedSettings
+                        )
+                        SettingsActionRow(
+                            icon = Icons.Filled.LibraryAdd,
+                            title = "Catalog CMS & JSON Studio",
+                            subtitle = "Build multi-episode series, import or export JSON feed",
+                            onClick = onOpenCmsStudio
                         )
                         SwitchSettingRow(
                             icon = Icons.Filled.Sync,
@@ -481,6 +497,32 @@ fun SettingsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = VioletPrimary)
                 ) {
                     Text("Got it")
+                }
+            }
+        )
+    }
+
+    if (showPrivacyDialog) {
+        AlertDialog(
+            onDismissRequest = { showPrivacyDialog = false },
+            containerColor = NavySurface,
+            titleContentColor = TextPrimary,
+            textContentColor = TextSecondary,
+            title = { Text("Privacy Policy & Rights") },
+            text = {
+                Text(
+                    "• Zero Ads & Zero Trackers: ANIBOX collects no analytics or personal telemetry.\n\n" +
+                        "• Local Storage Only: Watchlist, history, preferences, and offline downloads stay privately on your device.\n\n" +
+                        "• Zero-Permission Media Picker: Local video and subtitle selection uses Android's system picker.\n\n" +
+                        "• Content Rights: Only add or publish streams you own or hold valid distribution rights for."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showPrivacyDialog = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = VioletPrimary)
+                ) {
+                    Text("Close")
                 }
             }
         )

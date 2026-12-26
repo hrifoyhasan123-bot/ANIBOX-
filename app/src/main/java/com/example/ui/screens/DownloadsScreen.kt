@@ -249,8 +249,10 @@ fun DownloadsScreen(
                 }
             } else {
                 items(visibleDownloads, key = { it.episodeId }) { item ->
+                    val posterUrl = uiState.catalog.firstOrNull { it.id == item.mediaId }?.posterUrl
                     DownloadItemCard(
                         item = item,
+                        posterUrl = posterUrl,
                         onPlay = { onPlayOffline(item) },
                         onDelete = { onDeleteDownload(item) }
                     )
@@ -263,6 +265,7 @@ fun DownloadsScreen(
 @Composable
 private fun DownloadItemCard(
     item: DownloadEntity,
+    posterUrl: String?,
     onPlay: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -295,6 +298,7 @@ private fun DownloadItemCard(
                 ) {
                     DrawableAsyncImage(
                         resId = item.posterResId,
+                        imageUrl = posterUrl,
                         contentDescription = item.title,
                         modifier = Modifier.fillMaxSize()
                     )
